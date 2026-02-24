@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Carnicería</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:20px}
+        .container{max-width:800px;margin:0 auto;background:white;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,0.3);overflow:hidden}
+        .header{background:linear-gradient(135deg,#4CAF50 0%,#45a049 100%);color:white;padding:30px;text-align:center}
+        .header h1{font-size:1.8rem;margin-bottom:10px}
+        .controls{padding:30px;background:#f8f9fa;border-bottom:2px solid #e9ecef}
+        .input-group{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap;margin-bottom:20px}
+        label{font-weight:600;color:#333;font-size:1.1rem}
+        .percentage-input{display:flex;align-items:center;background:white;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);overflow:hidden}
+        input[type="number"]{width:100px;padding:15px;border:none;font-size:1.5rem;text-align:center;outline:none}
+        .percent-sign{padding:15px;background:#4CAF50;color:white;font-weight:bold;font-size:1.2rem}
+        .btn-group{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+        button{padding:12px 24px;border:none;border-radius:8px;cursor:pointer;font-weight:600;transition:all 0.3s;font-size:1rem}
+        .btn-preset{background:#4CAF50;color:white}
+        .btn-preset:hover{background:#45a049;transform:translateY(-2px)}
+        .btn-reset{background:#dc3545;color:white}
+        .btn-reset:hover{background:#c82333}
+        .btn-save{background:#007bff;color:white}
+        .btn-save:hover{background:#0056b3}
+        .table-container{overflow-x:auto;padding:20px}
+        table{width:100%;border-collapse:collapse}
+        th{background:#343a40;color:white;padding:15px 10px;text-align:left;font-weight:600}
+        th:nth-child(2),th:nth-child(3),th:nth-child(4){text-align:right}
+        td{padding:12px 10px;border-bottom:1px solid #dee2e6}
+        td:nth-child(2),td:nth-child(3),td:nth-child(4){text-align:right}
+        tr:hover{background:#f8f9fa}
+        .precio-original{color:#6c757d;text-decoration:line-through;font-size:0.9rem;display:block}
+        .precio-nuevo{color:#4CAF50;font-weight:bold;font-size:1.1rem}
+        .totals{background:#d4edda;font-weight:bold}
+        .ganancia{background:#fff3cd;color:#856404;font-weight:bold}
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;padding:20px;background:#e9ecef}
+        .stat-box{background:white;padding:20px;border-radius:12px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+        .stat-value{font-size:1.5rem;font-weight:bold;color:#4CAF50}
+        .stat-label{color:#6c757d;font-size:0.9rem;margin-top:5px}
+        .saved-message{position:fixed;top:20px;right:20px;background:#4CAF50;color:white;padding:15px 25px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:none;animation:slideIn 0.3s ease}
+        @keyframes slideIn{from{transform:translateX(400px)}to{transform:translateX(0)}}
+        .edit-btn{background:#ffc107;color:#000;padding:5px 10px;font-size:0.8rem;margin-left:10px}
+        @media(max-width:600px){.container{margin:10px;border-radius:10px}.header{padding:20px}.header h1{font-size:1.4rem}th,td{padding:10px 5px;font-size:0.9rem}.precio-original{display:none}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🥩 Calculadora de Carnicería</h1>
+            <p>Modificá el aumento y los precios se actualizan automáticamente</p>
+        </div>
+        <div class="controls">
+            <div class="input-group">
+                <label>Aumento:</label>
+                <div class="percentage-input">
+                    <input type="number" id="aumento" value="0" step="0.5" min="-50" max="200">
+                    <span class="percent-sign">%</span>
+                </div>
+                <button class="btn-save" onclick="guardarDatos()">💾 Guardar</button>
+            </div>
+            <div class="btn-group">
+                <button class="btn-preset" onclick="setAumento(3)">+3%</button>
+                <button class="btn-preset" onclick="setAumento(5)">+5%</button>
+                <button class="btn-preset" onclick="setAumento(10)">+10%</button>
+                <button class="btn-preset" onclick="setAumento(15)">+15%</button>
+                <button class="btn-reset" onclick="setAumento(0)">Reset</button>
+            </div>
+        </div>
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-value" id="totalOriginal">$0</div>
+                <div class="stat-label">Total Original</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="totalNuevo">$0</div>
+                <div class="stat-label">Total con Aumento</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="diferencia">$0</div>
+                <div class="stat-label">Ganancia Extra</div>
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Corte <button class="edit-btn" onclick="toggleEdicion()">✏️ Editar</button></th>
+                        <th>Precio/kg</th>
+                        <th>Peso (kg)</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaCarnes"></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="saved-message" id="savedMsg">✅ Datos guardados correctamente</div>
+
+    <script>
+        let carnes=JSON.parse(localStorage.getItem('carnesDatos'))||[{nombre:"Asado",precio:17000,peso:11},{nombre:"Vacio",precio:19000,peso:6.14},{nombre:"Tapa de asado",precio:0,peso:0},{nombre:"Entraña",precio:0,peso:0},{nombre:"Matambre",precio:0,peso:0},{nombre:"Falda",precio:9000,peso:10},{nombre:"Nalga",precio:19000,peso:6},{nombre:"Cuadrada",precio:18000,peso:6.2},{nombre:"Bola de lomo",precio:18000,peso:4.8},{nombre:"Peceto",precio:19500,peso:2.3},{nombre:"Cuadril",precio:19000,peso:3.38},{nombre:"Colita de cuadril",precio:19000,peso:1.1},{nombre:"Tapa de Nalga",precio:17500,peso:2.46},{nombre:"Tortuguita",precio:15000,peso:2.065},{nombre:"Bife angosto",precio:13000,peso:5.8},{nombre:"Bife ancho",precio:13000,peso:6.2},{nombre:"Lomo",precio:19000,peso:2.09},{nombre:"Paleta",precio:15500,peso:7.6},{nombre:"Roast Beef",precio:15000,peso:7.3},{nombre:"Palomita",precio:15500,peso:1.2},{nombre:"Caracú",precio:8000,peso:6},{nombre:"Picada",precio:13000,peso:5.3},{nombre:"Carnaza c/c",precio:0,peso:0},{nombre:"Cartilago",precio:0,peso:0},{nombre:"Espinazo",precio:5000,peso:4.9},{nombre:"Grasa",precio:0,peso:0},{nombre:"Huesos",precio:0,peso:0}];
+        let modoEdicion=false;
+        const costoMedio=9000;
+        const pesoTotalCosto=128;
+        
+        function formatMoney(value){return'$'+Math.round(value).toLocaleString('es-AR')}
+        
+        function calcular(){
+            const aumento=parseFloat(document.getElementById('aumento').value)||0;
+            const factor=1+(aumento/100);
+            let totalOriginal=0;
+            let totalNuevo=0;
+            const tbody=document.getElementById('tablaCarnes');
+            tbody.innerHTML='';
+            
+            carnes.forEach((corte,index)=>{
+                const totalOriginalCorte=corte.precio*corte.peso;
+                const precioNuevo=Math.round(corte.precio*factor);
+                const totalNuevoCorte=precioNuevo*corte.peso;
+                totalOriginal+=totalOriginalCorte;
+                totalNuevo+=totalNuevoCorte;
+                
+                const row=document.createElement('tr');
+                if(corte.precio===0&&corte.peso===0){
+                    row.style.opacity='0.4';
+                    row.innerHTML=`<td>${modoEdicion?`<input type="text" value="${corte.nombre}" onchange="carnes[${index}].nombre=this.value" style="width:100%">`:corte.nombre}</td><td>-</td><td>-</td><td>$0</td>`;
+                }else{
+                    row.innerHTML=`<td>${modoEdicion?`<input type="text" value="${corte.nombre}" onchange="carnes[${index}].nombre=this.value" style="width:100%">`:corte.nombre}</td><td>${modoEdicion?`<input type="number" value="${corte.precio}" onchange="carnes[${index}].precio=parseFloat(this.value)||0;calcular()" style="width:80px">`:`${aumento>0?`<span class="precio-original">${formatMoney(corte.precio)}</span>`:''}<span class="precio-nuevo">${formatMoney(precioNuevo)}</span>`}</td><td>${modoEdicion?`<input type="number" value="${corte.peso}" step="0.001" onchange="carnes[${index}].peso=parseFloat(this.value)||0;calcular()" style="width:70px">`:corte.peso}</td><td>${aumento>0?`<span class="precio-original">${formatMoney(totalOriginalCorte)}</span>`:''}<span class="precio-nuevo">${formatMoney(totalNuevoCorte)}</span></td>`;
+                }
+                tbody.appendChild(row);
+            });
+            
+            const costoTotal=costoMedio*pesoTotalCosto;
+            const gananciaOriginal=totalOriginal-costoTotal;
+            const gananciaNueva=totalNuevo-costoTotal;
+            
+            const totalRow=document.createElement('tr');
+            totalRow.className='totals';
+            totalRow.innerHTML=`<td><strong>TOTALES</strong></td><td>-</td><td><strong>101.83 kg</strong></td><td>${aumento>0?`<span class="precio-original">${formatMoney(totalOriginal)}</span>`:''}<span class="precio-nuevo">${formatMoney(totalNuevo)}</span></td>`;
+            tbody.appendChild(totalRow);
+            
+            const costoRow=document.createElement('tr');
+            costoRow.style.background='#e9ecef';
+            costoRow.innerHTML=`<td>Costo medio</td><td>${formatMoney(costoMedio)}</td><td>${pesoTotalCosto} kg</td><td>${formatMoney(costoTotal)}</td>`;
+            tbody.appendChild(costoRow);
+            
+            const gananciaRow=document.createElement('tr');
+            gananciaRow.className='ganancia';
+            gananciaRow.innerHTML=`<td colspan="3"><strong>Margen de Ganancia</strong></td><td>${aumento>0?`<span class="precio-original">${formatMoney(gananciaOriginal)}</span>`:''}<span style="color:#856404;font-size:1.1rem;">${formatMoney(gananciaNueva)}</span></td>`;
+            tbody.appendChild(gananciaRow);
+            
+            document.getElementById('totalOriginal').textContent=formatMoney(totalOriginal);
+            document.getElementById('totalNuevo').textContent=formatMoney(totalNuevo);
+            document.getElementById('diferencia').textContent=formatMoney(totalNuevo-totalOriginal);
+        }
+        
+        function setAumento(valor){document.getElementById('aumento').value=valor;calcular()}
+        
+        function guardarDatos(){
+            localStorage.setItem('carnesDatos',JSON.stringify(carnes));
+            localStorage.setItem('aumentoActual',document.getElementById('aumento').value);
+            const msg=document.getElementById('savedMsg');
+            msg.style.display='block';
+            setTimeout(()=>msg.style.display='none',3000);
+        }
+        
+        function toggleEdicion(){modoEdicion=!modoEdicion;calcular()}
+        
+        const aumentoGuardado=localStorage.getItem('aumentoActual');
+        if(aumentoGuardado){document.getElementById('aumento').value=aumentoGuardado}
+        
+        document.getElementById('aumento').addEventListener('input',calcular);
+        calcular();
+    </script>
+</body>
+</html>
